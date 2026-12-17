@@ -1,0 +1,313 @@
+@import "tailwindcss";
+
+:root {
+  --bg-void: #000000;
+  --bg-elevated: #0a0a0c;
+  --bg-glass: rgba(12, 12, 16, 0.72);
+  --border-subtle: rgba(255, 255, 255, 0.12);
+  --border-bright: rgba(255, 255, 255, 0.28);
+  --text-primary: #f4f2ee;
+  --text-secondary: #a8a39b;
+  --accent-pearl: #e6ddd0;
+  --accent-rose: #c8a2b0;
+  --accent-sage: #7c9082;
+  --accent-gold: #d4af37;
+}
+
+@theme inline {
+  --color-background: var(--bg-void);
+  --color-foreground: var(--text-primary);
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-inter), "Inter", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), "JetBrains Mono", monospace;
+}
+
+html,
+body {
+  background-color: #000000;
+  color: #f4f2ee;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom sleek obsidian scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #000000;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Liminal analog grain texture overlay (SVG feTurbulence encoded cleanly) */
+.liminal-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  opacity: 0.055;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+/* Slow drifting radial mist layer */
+@keyframes liminalFogDrift {
+  0% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(5%, 3%, 0) scale(1.1);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.55;
+  }
+}
+
+.animate-liminal-fog {
+  animation: liminalFogDrift 18s ease-in-out infinite;
+}
+
+/* Soft orbital halo rotation */
+@keyframes haloSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-halo-spin {
+  animation: haloSpin 68s linear infinite;
+}
+
+/* Hero gentle breathing float */
+@keyframes heroBreath {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) scale(1.018);
+  }
+}
+
+.animate-hero-breath {
+  animation: heroBreath 9.5s ease-in-out infinite;
+}
+
+/* Wax seal pulsing aura */
+@keyframes sealPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(230, 221, 208, 0.14),
+      0 0 38px rgba(230, 221, 208, 0.12);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 18px rgba(230, 221, 208, 0),
+      0 0 58px rgba(230, 221, 208, 0.24);
+    transform: scale(1.035);
+  }
+}
+
+.animate-seal-pulse {
+  animation: sealPulse 4.2s ease-in-out infinite;
+}
+
+/* Floating luminous dust motes */
+@keyframes moteFloat {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: var(--mote-op, 0.5);
+  }
+  80% {
+    opacity: var(--mote-op, 0.45);
+  }
+  100% {
+    transform: translate3d(var(--mote-dx, 14px), -88px, 0);
+    opacity: 0;
+  }
+}
+
+.animate-mote {
+  animation: moteFloat var(--mote-dur, 11s) ease-in-out var(--mote-delay, 0s)
+    infinite;
+}
+
+/* ================================================================
+   FIVE SIGNATURE BOUQUET FLOWER ANIMATIONS
+   Driven by CSS custom properties: --anim-amp (0.65..1.48)
+   and --anim-dur (seconds) + negative --anim-delay for natural phase.
+   ================================================================ */
+
+/* 1. Liminal Sway: gentle anchored breeze */
+@keyframes floraSway {
+  0%,
+  100% {
+    transform: rotate(calc(var(--anim-amp, 1) * -3.6deg))
+      translate3d(calc(var(--anim-amp, 1) * -3px), 0, 0);
+  }
+  50% {
+    transform: rotate(calc(var(--anim-amp, 1) * 3.8deg))
+      translate3d(calc(var(--anim-amp, 1) * 3.5px), -2px, 0);
+  }
+}
+
+.flora-anim-sway {
+  transform-origin: 50% 96%;
+  animation: floraSway var(--anim-dur, 6.4s) ease-in-out var(--anim-delay, 0s)
+    infinite;
+}
+
+/* 2. Slow Bloom: breathing unfurl expansion */
+@keyframes floraBloom {
+  0%,
+  100% {
+    transform: scale(calc(1 - var(--anim-amp, 1) * 0.055))
+      rotate(calc(var(--anim-amp, 1) * -1.4deg));
+    filter: brightness(0.92);
+  }
+  50% {
+    transform: scale(calc(1 + var(--anim-amp, 1) * 0.075))
+      rotate(calc(var(--anim-amp, 1) * 1.6deg));
+    filter: brightness(1.13);
+  }
+}
+
+.flora-anim-bloom {
+  transform-origin: 50% 72%;
+  animation: floraBloom var(--anim-dur, 7.2s) ease-in-out var(--anim-delay, 0s)
+    infinite;
+}
+
+/* 3. Ethereal Drift: zero-gravity vertical float */
+@keyframes floraDrift {
+  0%,
+  100% {
+    transform: translate3d(
+        calc(var(--anim-amp, 1) * -3px),
+        calc(var(--anim-amp, 1) * 4px),
+        0
+      )
+      rotate(calc(var(--anim-amp, 1) * -1.8deg));
+  }
+  33% {
+    transform: translate3d(
+        calc(var(--anim-amp, 1) * 5px),
+        calc(var(--anim-amp, 1) * -10px),
+        0
+      )
+      rotate(calc(var(--anim-amp, 1) * 2.1deg));
+  }
+  66% {
+    transform: translate3d(
+        calc(var(--anim-amp, 1) * -5px),
+        calc(var(--anim-amp, 1) * -6px),
+        0
+      )
+      rotate(calc(var(--anim-amp, 1) * -1.2deg));
+  }
+}
+
+.flora-anim-drift {
+  transform-origin: 50% 80%;
+  animation: floraDrift var(--anim-dur, 8.4s) ease-in-out var(--anim-delay, 0s)
+    infinite;
+}
+
+/* 4. Twilight Pulse: luminous rim breathing */
+@keyframes floraPulse {
+  0%,
+  100% {
+    transform: scale(1) rotate(calc(var(--anim-amp, 1) * -1deg));
+    filter: brightness(0.88) drop-shadow(0 0 0 rgba(230, 221, 208, 0));
+  }
+  50% {
+    transform: scale(calc(1 + var(--anim-amp, 1) * 0.032))
+      rotate(calc(var(--anim-amp, 1) * 1.1deg));
+    filter: brightness(calc(1.08 + var(--anim-amp, 1) * 0.12))
+      drop-shadow(0 0 18px rgba(230, 221, 208, 0.35));
+  }
+}
+
+.flora-anim-pulse {
+  transform-origin: 50% 85%;
+  animation: floraPulse var(--anim-dur, 5.6s) ease-in-out var(--anim-delay, 0s)
+    infinite;
+}
+
+/* 5. Celestial Orbit: hypnotic figure-eight float */
+@keyframes floraOrbit {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(
+        calc(var(--anim-amp, 1) * 8px),
+        calc(var(--anim-amp, 1) * -7px),
+        0
+      )
+      rotate(calc(var(--anim-amp, 1) * 3.2deg));
+  }
+  50% {
+    transform: translate3d(0, calc(var(--anim-amp, 1) * -12px), 0) rotate(0deg);
+  }
+  75% {
+    transform: translate3d(
+        calc(var(--anim-amp, 1) * -8px),
+        calc(var(--anim-amp, 1) * -5px),
+        0
+      )
+      rotate(calc(var(--anim-amp, 1) * -3.2deg));
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+.flora-anim-orbit {
+  transform-origin: 50% 88%;
+  animation: floraOrbit var(--anim-dur, 10s) ease-in-out var(--anim-delay, 0s)
+    infinite;
+}
+
+.flora-paused {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flora-anim-sway,
+  .flora-anim-bloom,
+  .flora-anim-drift,
+  .flora-anim-pulse,
+  .flora-anim-orbit,
+  .animate-liminal-fog,
+  .animate-halo-spin,
+  .animate-hero-breath,
+  .animate-mote {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Masking hero bouquet seamlessly into obsidian black void */
+.hero-vignette-mask {
+  mask-image: radial-gradient(ellipse 68% 72% at 50% 48%, #000 54%, transparent 98%);
+  -webkit-mask-image: radial-gradient(
+    ellipse 68% 72% at 50% 48%,
+    #000 54%,
+    transparent 98%
+  );
+}
