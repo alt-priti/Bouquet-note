@@ -1,32 +1,80 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Loader2, Sparkles } from "lucide-react";
 import type { PublicBouquetDTO } from "@/lib/bouquet-types";
+import { buildLocalSharePath } from "@/lib/share-codec";
+import {
+  deleteLocalBouquet,
+  listLocalBouquets,
+} from "@/lib/local-bouquets";
 import { BouquetCard } from "./BouquetCard";
 
+interface ArchiveEntry {
+  bouquet: PublicBouquetDTO;
+  viewHref: string;
+  remixHref: string;
+  isLocal: boolean;
+}
+
 export function ArchiveClient() {
-  const [bouquets, setBouquets] = useState<PublicBouquetDTO[]>([]);
+  const [serverBouquets, setServerBouquets] = useState<PublicBouquetDTO[]>([]);
+  const [localBouquets, setLocalBouquets] = useState<PublicBouquetDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    // Browser-sealed bouquets are always available, even with no database.
+    setLocalBouquets(listLocalBouquets());
+
+    // Server-sealed bouquets appear whenever the API + database are present.
     fetch("/api/bouquets?mine=true")
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        setBouquets(data.bouquets ?? []);
+        if (data?.bouquets) setServerBouquets(data.bouquets);
       })
-      .catch(() => {
-        setErrorMsg("Unable to load your saved archive.");
-      })
+      .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
 
+  const entries: ArchiveEntry[] = useMemo(() => {
+    const merged: ArchiveEntry[] = [
+      ...localBouquets.map((b) => ({
+        bouquet: b,
+        viewHref: buildLocalSharePath(b),
+        remixHref: `/studio?remix=local:${b.slug}`,
+        isLocal: true,
+      })),
+      ...serverBouquets
+        .filter((b) => !localBouquets.some((l) => l.slug === b.slug))
+        .map((b) => ({
+          bouquet: b,
+          viewHref: `/b/${b.slug}`,
+          remixHref: `/studio?remix=${b.slug}`,
+          isLocal: false,
+        })),
+    ];
+    return merged.sort((a, b) =>
+      b.bouquet.createdAt.localeCompare(a.bouquet.createdAt)
+    );
+  }, [localBouquets, serverBouquets]);
+
   const handleDelete = async (slug: string) => {
+    const target = entries.find((e) => e.bouquet.slug === slug);
+    if (!target) return;
+
     setDeletingSlug(slug);
     setErrorMsg(null);
+
+    if (target.isLocal) {
+      deleteLocalBouquet(slug);
+      setLocalBouquets(listLocalBouquets());
+      setDeletingSlug(null);
+      return;
+    }
+
     try {
       const res = await fetch(`/api/bouquets/${encodeURIComponent(slug)}`, {
         method: "DELETE",
@@ -35,7 +83,7 @@ export function ArchiveClient() {
         setErrorMsg("Could not delete that bouquet.");
         return;
       }
-      setBouquets((prev) => prev.filter((b) => b.slug !== slug));
+      setServerBouquets((prev) => prev.filter((b) => b.slug !== slug));
     } catch {
       setErrorMsg("Network error while deleting bouquet.");
     } finally {
@@ -48,13 +96,14 @@ export function ArchiveClient() {
       <header className="mb-10 flex flex-col items-start justify-between gap-4 border-b border-white/[0.08] pb-8 sm:flex-row sm:items-end">
         <div>
           <p className="font-mono text-[10px] tracking-[0.22em] uppercase text-[#A8A39B]">
-            Private Browser Session
+            Private Browser Archive
           </p>
           <h1 className="mt-2 font-serif text-4xl font-light text-[#F4F2EE] md:text-5xl">
             My Archive
           </h1>
           <p className="mt-2 max-w-md text-sm text-[#A8A39B]">
-            Every bouquet sealed from this browser is kept here so you can reopen its share link or remove it anytime — no account required.
+            Every bouquet you seal is kept in this browser — reopen its share
+            link or remove it anytime, no account or database required.
           </p>
         </div>
 
@@ -77,15 +126,17 @@ export function ArchiveClient() {
         <div className="flex min-h-[280px] items-center justify-center">
           <Loader2 className="h-5 w-5 animate-spin text-[#E6DDD0]" />
         </div>
-      ) : bouquets.length > 0 ? (
+      ) : entries.length > 0 ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {bouquets.map((b) => (
+          {entries.map((entry) => (
             <BouquetCard
-              key={b.id}
-              bouquet={b}
+              key={`${entry.isLocal ? "local" : "db"}-${entry.bouquet.id}`}
+              bouquet={entry.bouquet}
+              viewHref={entry.viewHref}
+              remixHref={entry.remixHref}
               showOwnerActions
               onDelete={handleDelete}
-              deleting={deletingSlug === b.slug}
+              deleting={deletingSlug === entry.bouquet.slug}
             />
           ))}
         </div>
@@ -95,7 +146,8 @@ export function ArchiveClient() {
             Your archive is still quiet.
           </p>
           <p className="mt-2 max-w-sm text-xs leading-relaxed text-[#A8A39B]">
-            Once you compose and seal a bouquet in the Studio, it will appear right here along with its shareable recipient link.
+            Once you compose and seal a bouquet in the Studio, it will appear
+            right here along with its shareable recipient link.
           </p>
           <Link
             href="/studio"

@@ -7,6 +7,10 @@ import {
   generateCreatorToken,
   getExistingCreatorTokenHash,
 } from "@/lib/auth-cookie";
+import {
+  DATABASE_UNAVAILABLE_MESSAGE,
+  ensureBouquetDatabase,
+} from "@/server/bouquets-store";
 
 type RouteContext = { params: Promise<{ slug: string }> };
 
@@ -15,6 +19,13 @@ export async function POST(req: NextRequest, context: RouteContext) {
     const { slug } = await context.params;
     if (!/^[a-zA-Z0-9_-]{3,80}$/.test(slug)) {
       return NextResponse.json({ error: "Invalid bouquet link." }, { status: 400 });
+    }
+
+    if (!(await ensureBouquetDatabase())) {
+      return NextResponse.json(
+        { error: DATABASE_UNAVAILABLE_MESSAGE },
+        { status: 503 }
+      );
     }
 
     const [bouquet] = await db

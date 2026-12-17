@@ -27,6 +27,11 @@ function getPool(): Pool {
 
   const pool = new Pool({
     connectionString: databaseUrl,
+    // Fail fast against unreachable hosts (e.g. a committed localhost URL on
+    // serverless) instead of hanging the request until the function times out.
+    connectionTimeoutMillis: 5000,
+    idleTimeoutMillis: 30000,
+    max: 10,
   });
 
   globalForDb.__arenaNextJsPostgresqlPool = pool;

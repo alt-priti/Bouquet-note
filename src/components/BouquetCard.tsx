@@ -12,6 +12,9 @@ interface BouquetCardProps {
   showOwnerActions?: boolean;
   onDelete?: (slug: string) => void;
   deleting?: boolean;
+  /** Overrides for local (frontend-only) bouquets whose data lives in the URL. */
+  viewHref?: string;
+  remixHref?: string;
 }
 
 export function BouquetCard({
@@ -19,17 +22,21 @@ export function BouquetCard({
   showOwnerActions = false,
   onDelete,
   deleting = false,
+  viewHref,
+  remixHref,
 }: BouquetCardProps) {
   const modeMeta =
     ANIMATION_MODE_META[bouquet.animationMode] ?? ANIMATION_MODE_META.sway;
   const backdropMeta =
     BACKDROP_META[bouquet.backdropPreset] ?? BACKDROP_META.void;
+  const href = viewHref ?? `/b/${bouquet.slug}`;
+  const remix = remixHref ?? `/studio?remix=${bouquet.slug}`;
 
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/[0.11] bg-[#070709] transition-all duration-500 hover:border-white/30">
       {/* Live Mini Animated Bouquet Preview */}
       <Link
-        href={`/b/${bouquet.slug}`}
+        href={href}
         className="relative block aspect-[4/5] w-full overflow-hidden bg-[#000000]"
       >
         <BouquetCanvas
@@ -74,7 +81,7 @@ export function BouquetCard({
       {/* Meta Footer */}
       <div className="flex flex-1 flex-col justify-between gap-3 border-t border-white/[0.08] p-4">
         <div className="min-w-0">
-          <Link href={`/b/${bouquet.slug}`} className="block">
+          <Link href={href} className="block">
             <h3 className="truncate font-serif text-[21px] font-light text-[#F4F2EE] transition-colors group-hover:text-[#E6DDD0]">
               {bouquet.title || `For ${bouquet.recipientName}`}
             </h3>
@@ -99,7 +106,7 @@ export function BouquetCard({
 
           <div className="flex items-center gap-1.5">
             <Link
-              href={`/studio?remix=${bouquet.slug}`}
+              href={remix}
               className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[10px] tracking-[0.1em] uppercase text-[#E6DDD0] transition-colors hover:border-[#E6DDD0]/50 hover:bg-white/[0.1]"
             >
               <Sparkles className="h-2.5 w-2.5" />

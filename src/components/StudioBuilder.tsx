@@ -57,6 +57,14 @@ import {
 } from "@/lib/flowers";
 import { BouquetCanvas } from "./BouquetCanvas";
 import { DedicationCard } from "./DedicationCard";
+import {
+  buildLocalSharePath,
+} from "@/lib/share-codec";
+import {
+  getLocalBouquet,
+  saveLocalBouquet,
+} from "@/lib/local-bouquets";
+import { nanoid } from "nanoid";
 
 type RightTab = "motion" | "style" | "dedication";
 
@@ -133,25 +141,37 @@ export function StudioBuilder() {
       setBackdropPreset(backdropParam as BackdropPreset);
     }
 
+    const applyRemix = (b: PublicBouquetDTO) => {
+      setStems(b.stems.length > 0 ? b.stems : createStarterBouquet());
+      setAnimationMode(b.animationMode);
+      setAnimationIntensity(b.animationIntensity);
+      setWrapperStyle(b.wrapperStyle);
+      setBackdropPreset(b.backdropPreset);
+      setAtmosphere(b.atmosphere);
+      setCardTheme(b.cardTheme);
+      setTitle(b.title ? `${b.title} (Remix)` : "");
+      setMessage(b.message);
+      setRecipientName(b.recipientName);
+      setSenderName(b.senderName);
+    };
+
     if (remixSlug) {
       setRemixLoading(true);
-      fetch(`/api/bouquets/${encodeURIComponent(remixSlug)}`)
-        .then((res) => (res.ok ? res.json() : null))
-        .then((payload) => {
-          const b: PublicBouquetDTO | undefined = payload?.bouquet;
-          if (!b) return;
-          setStems(b.stems.length > 0 ? b.stems : createStarterBouquet());
-          setAnimationMode(b.animationMode);
-          setAnimationIntensity(b.animationIntensity);
-          setWrapperStyle(b.wrapperStyle);
-          setBackdropPreset(b.backdropPreset);
-          setAtmosphere(b.atmosphere);
-          setCardTheme(b.cardTheme);
-          setTitle(b.title ? `${b.title} (Remix)` : "");
-          setMessage(b.message);
-        })
-        .catch(() => {})
-        .finally(() => setRemixLoading(false));
+      if (remixSlug.startsWith("local:")) {
+        // Frontend-only remix: hydrate directly from this browser's archive.
+        const local = getLocalBouquet(remixSlug.slice(6));
+        if (local) applyRemix(local);
+        setRemixLoading(false);
+      } else {
+        fetch(`/api/bouquets/${encodeURIComponent(remixSlug)}`)
+          .then((res) => (res.ok ? res.json() : null))
+          .then((payload) => {
+            const b: PublicBouquetDTO | undefined = payload?.bouquet;
+            if (b) applyRemix(b);
+          })
+          .catch(() => {})
+          .finally(() => setRemixLoading(false));
+      }
     }
   }, [searchParams]);
 
@@ -294,6 +314,43 @@ export function StudioBuilder() {
     }
 
     setSaving(true);
+
+    // Frontend-only fallback: when no database is configured, the bouquet is
+    // sealed entirely in the browser and shared via a self-contained link
+    // that carries the bouquet data in its URL hash.
+    const sealLocally = () => {
+      const shortId = nanoid(8).toLowerCase().replace(/[^a-z0-9]/g, "x");
+      const now = new Date().toISOString();
+      const localDto: PublicBouquetDTO = {
+        id: `local-${shortId}`,
+        slug: `l-${shortId}`,
+        title: title.trim() || `Nocturne for ${recipientName.trim()}`,
+        recipientName: recipientName.trim(),
+        senderName: senderName.trim(),
+        message: message.trim(),
+        cardTheme,
+        wrapperStyle,
+        backdropPreset,
+        animationMode,
+        animationIntensity,
+        atmosphere,
+        stems,
+        isPublic: false,
+        isFeatured: false,
+        viewCount: 0,
+        heartCount: 0,
+        createdAt: now,
+        updatedAt: now,
+        isOwner: true,
+        hasHearted: false,
+      };
+      saveLocalBouquet(localDto);
+      setSealedResult({
+        bouquet: localDto,
+        sharePath: buildLocalSharePath(localDto),
+      });
+    };
+
     try {
       const res = await fetch("/api/bouquets", {
         method: "POST",
@@ -313,6 +370,13 @@ export function StudioBuilder() {
           isPublic,
         }),
       });
+
+      if (res.status === 503) {
+        // No database configured — seal fully in the browser instead.
+        sealLocally();
+        return;
+      }
+
       const data = await res.json();
       if (!res.ok) {
         setErrorMsg(data.error || "Could not seal your bouquet.");
@@ -323,7 +387,8 @@ export function StudioBuilder() {
         sharePath: data.sharePath,
       });
     } catch {
-      setErrorMsg("Network error while sealing your bouquet. Please try again.");
+      // API unreachable (static deployment) — seal fully in the browser.
+      sealLocally();
     } finally {
       setSaving(false);
     }

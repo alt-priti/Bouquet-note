@@ -1,13 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { db } from "@/db";
 import { bouquets } from "@/db/schema";
-import {
-  ANIMATION_MODES,
-  BACKDROP_PRESETS,
-  CreateBouquetSchema,
-} from "@/lib/bouquet-types";
+import { CreateBouquetSchema } from "@/lib/bouquet-types";
 import { FLOWER_MAP } from "@/lib/flowers";
 import {
   CREATOR_COOKIE_NAME,
@@ -15,15 +10,15 @@ import {
   getExistingCreatorTokenHash,
 } from "@/lib/auth-cookie";
 import { toPublicBouquetDTO } from "@/lib/bouquet-mapper";
+import {
+  DATABASE_UNAVAILABLE_MESSAGE,
+  ensureBouquetDatabase,
+  listBouquetsSafe,
+} from "@/server/bouquets-store";
 
 export async function GET(req: NextRequest) {
   try {
     const searchParams = req.nextUrl.searchParams;
-    const mode = searchParams.get("mode");
-    const backdrop = searchParams.get("backdrop");
-    const q = searchParams.get("q")?.trim();
-    const mine = searchParams.get("mine") === "true";
-    const featured = searchParams.get("featured") === "true";
     const limitParam = Number(searchParams.get("limit") ?? "48");
     const limit = Number.isFinite(limitParam)
       ? Math.min(Math.max(limitParam, 1), 100)
@@ -31,56 +26,18 @@ export async function GET(req: NextRequest) {
 
     const viewerTokenHash = await getExistingCreatorTokenHash();
 
-    const conditions = [];
-
-    if (mine) {
-      if (!viewerTokenHash) {
-        return NextResponse.json({ bouquets: [] });
-      }
-      conditions.push(eq(bouquets.creatorTokenHash, viewerTokenHash));
-    } else {
-      conditions.push(eq(bouquets.isPublic, true));
-    }
-
-    if (featured) {
-      conditions.push(eq(bouquets.isFeatured, true));
-    }
-
-    if (mode && (ANIMATION_MODES as readonly string[]).includes(mode)) {
-      conditions.push(eq(bouquets.animationMode, mode));
-    }
-
-    if (
-      backdrop &&
-      (BACKDROP_PRESETS as readonly string[]).includes(backdrop)
-    ) {
-      conditions.push(eq(bouquets.backdropPreset, backdrop));
-    }
-
-    if (q && q.length > 0) {
-      const pattern = `%${q}%`;
-      conditions.push(
-        or(
-          ilike(bouquets.title, pattern),
-          ilike(bouquets.recipientName, pattern),
-          ilike(bouquets.senderName, pattern),
-          ilike(bouquets.message, pattern)
-        )
-      );
-    }
-
-    const rows = await db
-      .select()
-      .from(bouquets)
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
-      .orderBy(desc(bouquets.isFeatured), desc(bouquets.createdAt))
-      .limit(limit);
-
-    return NextResponse.json({
-      bouquets: rows.map((row) =>
-        toPublicBouquetDTO(row, { viewerTokenHash })
-      ),
+    const result = await listBouquetsSafe({
+      mode: searchParams.get("mode"),
+      backdrop: searchParams.get("backdrop"),
+      q: searchParams.get("q"),
+      mine: searchParams.get("mine") === "true",
+      featured: searchParams.get("featured") === "true",
+      sort: searchParams.get("sort") === "home" ? "home" : "recent",
+      limit,
+      viewerTokenHash,
     });
+
+    return NextResponse.json(result);
   } catch (err) {
     console.error("GET /api/bouquets error:", err);
     return NextResponse.json(
@@ -111,6 +68,13 @@ export async function POST(req: NextRequest) {
           })),
         },
         { status: 400 }
+      );
+    }
+
+    if (!(await ensureBouquetDatabase())) {
+      return NextResponse.json(
+        { error: DATABASE_UNAVAILABLE_MESSAGE },
+        { status: 503 }
       );
     }
 
@@ -170,9 +134,6 @@ export async function POST(req: NextRequest) {
         heartCount: 0,
       })
       .returning();
-
-    // Ensure stats don't glitch
-    void sql;
 
     const response = NextResponse.json(
       {

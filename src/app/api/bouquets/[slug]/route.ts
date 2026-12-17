@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { bouquetReactions, bouquets } from "@/db/schema";
+import { bouquets } from "@/db/schema";
 import { UpdateBouquetSchema } from "@/lib/bouquet-types";
 import { FLOWER_MAP } from "@/lib/flowers";
 import { getExistingCreatorTokenHash } from "@/lib/auth-cookie";
 import { toPublicBouquetDTO } from "@/lib/bouquet-mapper";
+import {
+  DATABASE_UNAVAILABLE_MESSAGE,
+  ensureBouquetDatabase,
+  getBouquetSafe,
+} from "@/server/bouquets-store";
 
 type RouteContext = { params: Promise<{ slug: string }> };
 
@@ -20,46 +25,16 @@ export async function GET(req: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: "Invalid bouquet link." }, { status: 400 });
     }
 
-    const [row] = await db
-      .select()
-      .from(bouquets)
-      .where(eq(bouquets.slug, slug))
-      .limit(1);
+    const viewerTokenHash = await getExistingCreatorTokenHash();
+    const trackView = req.nextUrl.searchParams.get("view") === "1";
 
-    if (!row) {
+    const result = await getBouquetSafe(slug, { viewerTokenHash, trackView });
+
+    if (!result) {
       return NextResponse.json({ error: "Bouquet not found." }, { status: 404 });
     }
 
-    const trackView = req.nextUrl.searchParams.get("view") === "1";
-    let finalRow = row;
-    if (trackView) {
-      const [updated] = await db
-        .update(bouquets)
-        .set({ viewCount: sql`${bouquets.viewCount} + 1` })
-        .where(eq(bouquets.id, row.id))
-        .returning();
-      if (updated) finalRow = updated;
-    }
-
-    const viewerTokenHash = await getExistingCreatorTokenHash();
-    let hasHearted = false;
-    if (viewerTokenHash) {
-      const [reaction] = await db
-        .select({ id: bouquetReactions.id })
-        .from(bouquetReactions)
-        .where(
-          and(
-            eq(bouquetReactions.bouquetId, finalRow.id),
-            eq(bouquetReactions.visitorTokenHash, viewerTokenHash)
-          )
-        )
-        .limit(1);
-      hasHearted = Boolean(reaction);
-    }
-
-    return NextResponse.json({
-      bouquet: toPublicBouquetDTO(finalRow, { viewerTokenHash, hasHearted }),
-    });
+    return NextResponse.json({ bouquet: result.bouquet });
   } catch (err) {
     console.error("GET /api/bouquets/[slug] error:", err);
     return NextResponse.json(
@@ -74,6 +49,13 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     const { slug } = await context.params;
     if (!isValidSlug(slug)) {
       return NextResponse.json({ error: "Invalid bouquet link." }, { status: 400 });
+    }
+
+    if (!(await ensureBouquetDatabase())) {
+      return NextResponse.json(
+        { error: DATABASE_UNAVAILABLE_MESSAGE },
+        { status: 503 }
+      );
     }
 
     const viewerTokenHash = await getExistingCreatorTokenHash();
@@ -157,6 +139,13 @@ export async function DELETE(_req: NextRequest, context: RouteContext) {
     const { slug } = await context.params;
     if (!isValidSlug(slug)) {
       return NextResponse.json({ error: "Invalid bouquet link." }, { status: 400 });
+    }
+
+    if (!(await ensureBouquetDatabase())) {
+      return NextResponse.json(
+        { error: DATABASE_UNAVAILABLE_MESSAGE },
+        { status: 503 }
+      );
     }
 
     const viewerTokenHash = await getExistingCreatorTokenHash();

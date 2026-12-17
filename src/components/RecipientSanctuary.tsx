@@ -21,15 +21,19 @@ import { BouquetCanvas } from "./BouquetCanvas";
 import { DedicationCard } from "./DedicationCard";
 import { LiminalAtmosphere } from "./LiminalAtmosphere";
 import { NocturneLogo } from "./Navbar";
+import { getLocalHearted, setLocalHearted } from "@/lib/local-bouquets";
 
 interface RecipientSanctuaryProps {
   initialBouquet: PublicBouquetDTO;
   initialHearted: boolean;
+  /** When true, the bouquet lives entirely in the share link — no API calls. */
+  localOnly?: boolean;
 }
 
 export function RecipientSanctuary({
   initialBouquet,
   initialHearted,
+  localOnly = false,
 }: RecipientSanctuaryProps) {
   const [bouquet, setBouquet] = useState<PublicBouquetDTO>(initialBouquet);
   const [opened, setOpened] = useState(false);
@@ -44,8 +48,9 @@ export function RecipientSanctuary({
   const [copied, setCopied] = useState(false);
   const [showMotionBar, setShowMotionBar] = useState(false);
 
-  // Record view count once on mount
+  // Record view count once on mount (server-persisted bouquets only)
   useEffect(() => {
+    if (localOnly) return;
     fetch(`/api/bouquets/${encodeURIComponent(initialBouquet.slug)}?view=1`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -60,7 +65,7 @@ export function RecipientSanctuary({
         }
       })
       .catch(() => {});
-  }, [initialBouquet.slug]);
+  }, [initialBouquet.slug, localOnly]);
 
   const handleOpen = () => {
     setOpened(true);
@@ -74,6 +79,16 @@ export function RecipientSanctuary({
 
   const handleToggleHeart = async () => {
     if (heartBusy) return;
+
+    // Frontend-only mode: persist the reaction in the browser instead.
+    if (localOnly) {
+      const next = !getLocalHearted(bouquet.slug);
+      setLocalHearted(bouquet.slug, next);
+      setHasHearted(next);
+      setHeartCount((c) => Math.max(0, c + (next ? 1 : -1)));
+      return;
+    }
+
     setHeartBusy(true);
     try {
       const res = await fetch(
@@ -308,7 +323,7 @@ export function RecipientSanctuary({
             </button>
 
             <Link
-              href={`/studio?remix=${bouquet.slug}`}
+              href={`/studio?remix=${localOnly ? "local:" : ""}${bouquet.slug}`}
               className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-4 py-2.5 text-xs tracking-[0.08em] uppercase text-[#A8A39B] transition-colors hover:border-white/35 hover:text-[#F4F2EE]"
             >
               <Sparkles className="h-3.5 w-3.5" />

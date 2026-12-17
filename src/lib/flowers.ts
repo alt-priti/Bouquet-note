@@ -368,8 +368,7 @@ export const LOOKBOOK_REFERENCES = [
     title: "Chiaroscuro White Roses",
     caption: "Alabaster stillness against void",
     mood: "Liminal Sway",
-    imageUrl:
-      "https://images.pexels.com/photos/8443842/pexels-photo-8443842.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1200&w=800",
+    imageUrl: "/images/references/ref-white-roses.jpg",
     credit: "juv",
     presetMode: "sway" as AnimationMode,
     presetBackdrop: "void" as BackdropPreset,
@@ -379,8 +378,7 @@ export const LOOKBOOK_REFERENCES = [
     title: "Crimson Dusk Tulips",
     caption: "Warm twilight rim study",
     mood: "Twilight Pulse",
-    imageUrl:
-      "https://images.pexels.com/photos/15885343/pexels-photo-15885343.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1200&w=800",
+    imageUrl: "/images/references/ref-red-tulips.jpg",
     credit: "Lara",
     presetMode: "pulse" as AnimationMode,
     presetBackdrop: "rose-mist" as BackdropPreset,
@@ -390,8 +388,7 @@ export const LOOKBOOK_REFERENCES = [
     title: "Shadow Poppy Study",
     caption: "Suspended ember & velvet stem",
     mood: "Ethereal Drift",
-    imageUrl:
-      "https://images.pexels.com/photos/32343206/pexels-photo-32343206.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1200&w=800",
+    imageUrl: "/images/references/ref-shadow-poppy.jpg",
     credit: "Golboo Maghooli",
     presetMode: "drift" as AnimationMode,
     presetBackdrop: "fog-horizon" as BackdropPreset,
@@ -401,8 +398,7 @@ export const LOOKBOOK_REFERENCES = [
     title: "Dusty Mist Chrysanthemum",
     caption: "Soft grain & diffused bloom",
     mood: "Slow Bloom",
-    imageUrl:
-      "https://images.pexels.com/photos/40503082/pexels-photo-40503082.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1200&w=800",
+    imageUrl: "/images/references/ref-pink-chrysanthemum.jpg",
     credit: "Chinar Minar",
     presetMode: "bloom" as AnimationMode,
     presetBackdrop: "midnight-halo" as BackdropPreset,

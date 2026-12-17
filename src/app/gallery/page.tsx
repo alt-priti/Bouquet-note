@@ -1,8 +1,5 @@
 import React from "react";
-import { desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { bouquets, type BouquetRow } from "@/db/schema";
-import { toPublicBouquetDTO } from "@/lib/bouquet-mapper";
+import { listBouquetsSafe } from "@/server/bouquets-store";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { GalleryClient } from "@/components/GalleryClient";
@@ -16,19 +13,10 @@ export const metadata = {
 };
 
 export default async function GalleryPage() {
-  let rows: BouquetRow[] = [];
-  try {
-    rows = await db
-      .select()
-      .from(bouquets)
-      .where(eq(bouquets.isPublic, true))
-      .orderBy(desc(bouquets.isFeatured), desc(bouquets.createdAt))
-      .limit(48);
-  } catch (err) {
-    console.error("Gallery initial fetch failed:", err);
-  }
-
-  const initial = rows.map((r) => toPublicBouquetDTO(r));
+  const { bouquets: initial } = await listBouquetsSafe({
+    limit: 48,
+    sort: "recent",
+  });
 
   return (
     <div className="min-h-screen bg-[#000000] text-[#F4F2EE]">

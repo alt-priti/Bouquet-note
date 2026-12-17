@@ -1,11 +1,8 @@
 import React from "react";
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
 import { ArrowRight, Sparkles } from "lucide-react";
-import { db } from "@/db";
-import { bouquets, type BouquetRow } from "@/db/schema";
-import { toPublicBouquetDTO } from "@/lib/bouquet-mapper";
 import { LOOKBOOK_REFERENCES } from "@/lib/flowers";
+import { listBouquetsSafe } from "@/server/bouquets-store";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { LiminalAtmosphere } from "@/components/LiminalAtmosphere";
@@ -15,21 +12,10 @@ import { BouquetCard } from "@/components/BouquetCard";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  let featuredRows: BouquetRow[] = [];
-  try {
-    featuredRows = await db
-      .select()
-      .from(bouquets)
-      .where(eq(bouquets.isPublic, true))
-      .orderBy(desc(bouquets.isFeatured), desc(bouquets.heartCount))
-      .limit(4);
-  } catch (err) {
-    // Render the empty state gracefully when the database is unavailable
-    // (e.g. DATABASE_URL not yet configured on the deployment target).
-    console.error("Home featured bouquets fetch failed:", err);
-  }
-
-  const featured = featuredRows.map((r) => toPublicBouquetDTO(r));
+  const { bouquets: featured } = await listBouquetsSafe({
+    limit: 4,
+    sort: "home",
+  });
 
   return (
     <div className="min-h-screen bg-[#000000] text-[#F4F2EE]">
